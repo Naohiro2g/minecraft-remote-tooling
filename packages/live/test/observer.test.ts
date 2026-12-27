@@ -4,6 +4,9 @@ import { describe, expect, test } from 'vitest'
 import { parseObserverSnapshot } from '../src/observer'
 
 const fixturePath = fileURLToPath(new URL('./fixtures/scratch-main-lifecycle.json', import.meta.url))
+const dimensionConstantsFixturePath = fileURLToPath(
+  new URL('../../protocol/test/fixtures/dimension-constants-v24.1.json', import.meta.url),
+)
 const eventsFixturePath = fileURLToPath(new URL('../../protocol/test/fixtures/events-v23.json', import.meta.url))
 const spawnFixturePath = fileURLToPath(new URL('../../protocol/test/fixtures/spawn-v22.json', import.meta.url))
 const dimensionsFixturePath = fileURLToPath(
@@ -700,5 +703,72 @@ describe('observer schema v1 compatibility set', () => {
       },
     ]
     expect(() => parseObserverSnapshot(snapshot)).toThrow('must be null')
+  })
+
+  test('accepts protocol 24.1.0 dimension_constants alongside world_constants and preserves 24.0.0 hello', () => {
+    const dimensionFixture = JSON.parse(readFileSync(dimensionConstantsFixturePath, 'utf8')) as {
+      cases: { id: string; hello_result: Record<string, unknown> }[]
+    }
+    const lifecycle = JSON.parse(readFileSync(fixturePath, 'utf8')) as unknown[]
+    const toObserverHello = (helloResult: Record<string, unknown>): Record<string, unknown> => {
+      const converted: Record<string, unknown> = {
+        protocol: helloResult.protocol,
+        mc_version: helloResult.mc_version,
+        supported_mc_versions: helloResult.supported_mc_versions,
+        catalog_hash: helloResult.catalogHash,
+        dimension: helloResult.dimension,
+        origin: helloResult.origin,
+        world_constants: helloResult.world_constants,
+      }
+      if (helloResult.dimension_constants) converted.dimension_constants = helloResult.dimension_constants
+      if (helloResult.server) converted.server = helloResult.server
+      return converted
+    }
+
+    for (const item of dimensionFixture.cases) {
+      const snapshot = structuredClone(parseObserverSnapshot(lifecycle[0])) as unknown as {
+        streams: { hello: Record<string, unknown>; frames: unknown[] }[]
+      }
+      const observerHello = toObserverHello(item.hello_result)
+      snapshot.streams[0].hello = observerHello
+      snapshot.streams[0].frames = [
+        {
+          sequence: 1,
+          observed_at: 1,
+          direction: 'receive',
+          request_id: 1,
+          method: 'hello',
+          payload: { result: observerHello },
+        },
+      ]
+      expect(parseObserverSnapshot(snapshot)).toEqual(snapshot)
+    }
+
+    const baseSnapshot = structuredClone(parseObserverSnapshot(lifecycle[0])) as unknown as {
+      streams: { hello: Record<string, unknown> }[]
+    }
+    const valid = structuredClone(dimensionFixture.cases[0].hello_result.dimension_constants) as Record<
+      string,
+      Record<string, number | null>
+    >
+
+    baseSnapshot.streams[0].hello.dimension_constants = {}
+    expect(() => parseObserverSnapshot(baseSnapshot)).toThrow('at least one dimension')
+
+    baseSnapshot.streams[0].hello.dimension_constants = { overworld: valid['minecraft:overworld'] }
+    expect(() => parseObserverSnapshot(baseSnapshot)).toThrow('canonical dimension key')
+
+    const missingKey = structuredClone(valid['minecraft:overworld'])
+    delete missingKey.y_cloud
+    baseSnapshot.streams[0].hello.dimension_constants = { 'minecraft:overworld': missingKey }
+    expect(() => parseObserverSnapshot(baseSnapshot)).toThrow('missing field: y_cloud')
+
+    const withFluid = { ...valid['minecraft:the_end'], y_fluid: null }
+    baseSnapshot.streams[0].hello.dimension_constants = { 'minecraft:the_end': withFluid }
+    expect(() => parseObserverSnapshot(baseSnapshot)).toThrow('unknown field: y_fluid')
+
+    const badNumber = { ...valid['minecraft:overworld'], y_sea: '62' }
+    baseSnapshot.streams[0].hello.dimension_constants = { 'minecraft:overworld': badNumber }
+    expect(() => parseObserverSnapshot(baseSnapshot)).toThrow('must be a finite number')
   })
 })

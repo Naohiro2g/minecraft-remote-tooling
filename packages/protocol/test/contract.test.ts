@@ -20,6 +20,7 @@ import type {
   GetSignParams,
   GetSignResult,
   HelloPermissions,
+  HelloResult,
   LineSpec,
   LineValue,
   McRemoteEvent,
@@ -40,7 +41,16 @@ import type {
   UpdateSignLineParams,
   UpdateSignLineResult,
 } from '../src/index.ts'
-import { ERROR_REASON_CODE, ErrorCode, ErrorReason, JSONRPC_VERSION, Method, PROTOCOL_VERSION } from '../src/index.ts'
+import {
+  DIMENSION_CONSTANT_KEYS,
+  ERROR_REASON_CODE,
+  ErrorCode,
+  ErrorReason,
+  JSONRPC_VERSION,
+  Method,
+  PROTOCOL_VERSION,
+} from '../src/index.ts'
+import dimensionConstantsFixture from './fixtures/dimension-constants-v24.1.json'
 import dimensionsFixture from './fixtures/dimensions-v22.json'
 import directionLightningFixture from './fixtures/direction-lightning-v23.1.json'
 import eventsFixture from './fixtures/events-v23.json'
@@ -578,5 +588,39 @@ describe('b6 sign trio', () => {
     expect(cases.not_a_sign.reason).toBe(ErrorReason.notASign)
     expect(cases.sign_waxed.reason).toBe(ErrorReason.signWaxed)
     expect(cases.sign_update_failed.reason).toBe(ErrorReason.signUpdateFailed)
+  })
+})
+
+describe('protocol 24.1.0 dimension_constants', () => {
+  it('pins the eight constant keys excluding y_fluid and accepts both 24.0.0 and 24.1.0 hello shapes', () => {
+    expect(dimensionConstantsFixture.protocol).toBe('24.1.0')
+    expect(dimensionConstantsFixture.knowledge_contract.decisions).toEqual(['2026-12-09-03', '2026-12-09-04'])
+    expect(DIMENSION_CONSTANT_KEYS).toEqual(dimensionConstantsFixture.constant_keys)
+    expect(DIMENSION_CONSTANT_KEYS).not.toContain('y_fluid')
+    expect(dimensionConstantsFixture.excluded_table_keys).toEqual(['y_fluid'])
+
+    const threeDimensions = dimensionConstantsFixture.cases[0].hello_result as HelloResult
+    const singleSandbox = dimensionConstantsFixture.cases[1].hello_result as HelloResult
+    const customDimension = dimensionConstantsFixture.cases[2].hello_result as HelloResult
+    const legacy240 = dimensionConstantsFixture.cases[3].hello_result as HelloResult
+
+    expect(Object.keys(threeDimensions.dimension_constants ?? {})).toEqual([
+      'minecraft:overworld',
+      'minecraft:the_nether',
+      'minecraft:the_end',
+    ])
+    expect(threeDimensions.world_constants).toEqual({ y_sea: 62 })
+    expect(singleSandbox.server).toEqual({ name: 'mc-remote-unity-sandbox', version: '2400.3.0' })
+    expect(Object.keys(singleSandbox.dimension_constants ?? {})).toEqual(['minecraft:overworld'])
+    expect(customDimension.dimension_constants?.['myworld:sky']).toMatchObject({
+      y_min: -32,
+      y_max: 287,
+      y_ground: null,
+      y_sea: null,
+      y_lava: null,
+      y_cloud: null,
+    })
+    expect(legacy240.dimension_constants).toBeUndefined()
+    expect(legacy240.world_constants).toEqual({ y_sea: 62 })
   })
 })

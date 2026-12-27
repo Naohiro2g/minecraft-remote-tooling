@@ -40,6 +40,30 @@ export interface HelloPermissions {
   buildRange?: number | string
 }
 
+export const DIMENSION_CONSTANT_KEYS = [
+  'y_min',
+  'y_max',
+  'y_steve_min',
+  'y_steve_max',
+  'y_ground',
+  'y_sea',
+  'y_lava',
+  'y_cloud',
+] as const
+
+export type DimensionConstantKey = (typeof DIMENSION_CONSTANT_KEYS)[number]
+
+/** Per-dimension height and terrain constants introduced in protocol `24.1.0`. */
+export type DimensionConstants = Readonly<Record<DimensionConstantKey, number | null>>
+
+/** Map from canonical `DimensionKey` to its eight constants. */
+export type DimensionConstantsMap = Readonly<Record<DimensionKey, DimensionConstants>>
+
+export interface HelloServer {
+  name: string
+  version: string
+}
+
 export interface WorldConstants {
   /** Sea level advertised as world information; not used in coordinate math. */
   y_sea: number | null
@@ -47,9 +71,9 @@ export interface WorldConstants {
 
 /**
  * `hello` reply result. `catalogHash` is always present but `null` until
- * auth + catalog arrive in a later beta. World/profile constants are grouped
- * under `world_constants` so later constants can be added without scattering
- * top-level fields.
+ * auth + catalog arrive in a later beta. `world_constants` stays `{ y_sea }`
+ * for protocol `24.0.0` compatibility; protocol `24.1.0` adds per-dimension
+ * constants under the sibling `dimension_constants` map.
  */
 export interface HelloResult {
   protocol: string
@@ -57,10 +81,11 @@ export interface HelloResult {
   supported_mc_versions: readonly string[]
   catalogHash: string | null
   world_constants: WorldConstants
+  dimension_constants?: DimensionConstantsMap
   session?: string
   player?: string
   dimension: DimensionKey
   origin: Origin
   permissions?: HelloPermissions
-  server?: string
+  server?: string | HelloServer
 }

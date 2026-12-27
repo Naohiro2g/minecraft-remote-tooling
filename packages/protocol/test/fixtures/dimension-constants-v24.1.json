@@ -1,0 +1,134 @@
+{
+  "schema": "mcremote.dimension-constants.v24.1",
+  "protocol": "24.1.0",
+  "knowledge_contract": {
+    "commit": "7c7a96db815a8f62229151a75487913d2e00d88b",
+    "path": "10-protocol/wire-format-design_ja.md",
+    "section": "6.2",
+    "decisions": ["2026-12-09-03", "2026-12-09-04"]
+  },
+  "constant_keys": ["y_min", "y_max", "y_steve_min", "y_steve_max", "y_ground", "y_sea", "y_lava", "y_cloud"],
+  "excluded_table_keys": ["y_fluid"],
+  "cases": [
+    {
+      "id": "DC241-01",
+      "name": "minecraft_three_dimensions",
+      "hello_result": {
+        "protocol": "24.1.0",
+        "mc_version": "26.3",
+        "supported_mc_versions": ["1.21.11", "26.2", "26.3"],
+        "catalogHash": null,
+        "world_constants": {
+          "y_sea": 62
+        },
+        "dimension_constants": {
+          "minecraft:overworld": {
+            "y_min": -64,
+            "y_max": 319,
+            "y_steve_min": -64,
+            "y_steve_max": 320,
+            "y_ground": 63,
+            "y_sea": 62,
+            "y_lava": null,
+            "y_cloud": 192
+          },
+          "minecraft:the_nether": {
+            "y_min": 0,
+            "y_max": 255,
+            "y_steve_min": 0,
+            "y_steve_max": 256,
+            "y_ground": 32,
+            "y_sea": null,
+            "y_lava": 31,
+            "y_cloud": null
+          },
+          "minecraft:the_end": {
+            "y_min": 0,
+            "y_max": 255,
+            "y_steve_min": 0,
+            "y_steve_max": 256,
+            "y_ground": null,
+            "y_sea": null,
+            "y_lava": null,
+            "y_cloud": null
+          }
+        },
+        "dimension": "minecraft:overworld",
+        "origin": [200, 0, 200]
+      }
+    },
+    {
+      "id": "DC241-02",
+      "name": "single_dimension_sandbox",
+      "hello_result": {
+        "protocol": "24.1.0",
+        "mc_version": "26.3",
+        "supported_mc_versions": ["26.3"],
+        "catalogHash": null,
+        "world_constants": {
+          "y_sea": 62
+        },
+        "dimension_constants": {
+          "minecraft:overworld": {
+            "y_min": 0,
+            "y_max": 99,
+            "y_steve_min": 0,
+            "y_steve_max": 100,
+            "y_ground": 63,
+            "y_sea": 62,
+            "y_lava": null,
+            "y_cloud": null
+          }
+        },
+        "dimension": "minecraft:overworld",
+        "origin": [200, 0, 200],
+        "server": {
+          "name": "mc-remote-unity-sandbox",
+          "version": "2400.3.0"
+        }
+      }
+    },
+    {
+      "id": "DC241-03",
+      "name": "custom_dimension_terrain_null",
+      "hello_result": {
+        "protocol": "24.1.0",
+        "mc_version": "26.3",
+        "supported_mc_versions": ["26.3"],
+        "catalogHash": null,
+        "world_constants": {
+          "y_sea": 62
+        },
+        "dimension_constants": {
+          "myworld:sky": {
+            "y_min": -32,
+            "y_max": 287,
+            "y_steve_min": -32,
+            "y_steve_max": 288,
+            "y_ground": null,
+            "y_sea": null,
+            "y_lava": null,
+            "y_cloud": null
+          }
+        },
+        "dimension": "myworld:sky",
+        "origin": [0, 64, 0]
+      }
+    },
+    {
+      "id": "DC241-04",
+      "name": "protocol_24_0_world_constants_only",
+      "hello_result": {
+        "protocol": "24.0.0",
+        "mc_version": "26.3",
+        "supported_mc_versions": ["1.21.11", "26.2", "26.3"],
+        "catalogHash": null,
+        "world_constants": {
+          "y_sea": 62
+        },
+        "dimension": "minecraft:overworld",
+        "origin": [200, 0, 200]
+      }
+    }
+  ]
+}

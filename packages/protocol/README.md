@@ -14,6 +14,8 @@
 
 protocol `23.2.1` の検証例は [`chat-event-compat-v23.2.1.json`](test/fixtures/chat-event-compat-v23.2.1.json) と [`entity-particle-v23.2.1.json`](test/fixtures/entity-particle-v23.2.1.json) です。API と wire の内容は `23.2.0` と同じです。`23.2.0` の検証例は履歴として残します。entity・particle 側にはサウンド2メソッドと、block・dimension・particle・entity・sound の無印／完全修飾／非正準形も収めています。
 
+protocol `24.1.0` の `hello.dimension_constants`（`2026-12-09-04`）の検証例は [`dimension-constants-v24.1.json`](test/fixtures/dimension-constants-v24.1.json) です。`world_constants`（`{ y_sea }`）を保ったまま、dimension ごとの 8 定数（`y_fluid` 除外）と `24.0.0` 互換例を収めています。
+
 既存10本のmethod別カバレッジ、case数、現行／履歴の区別とF1の不足は、[E1の共有fixture一覧](FIXTURE_INVENTORY_ja.md)を参照してください。
 
 ## F1：client bootstrap の対話データ

@@ -12,7 +12,15 @@ import {
   type MethodGroup,
 } from './frame-filter'
 import { formatFrameTime } from './frame-time'
-import { resolveLocale, translate, type Locale, type MessageKey } from './l10n'
+import {
+  SUPPORTED_LOCALES,
+  isSupportedLocale,
+  loadLocale,
+  saveLocale,
+  translate,
+  type Locale,
+  type MessageKey,
+} from './l10n'
 import type { ObserverFrame, ObserverHello, ObserverSnapshot, ObserverStream } from './observer'
 import type { ObserverHistoryWindow, ObserverSessionEndReason } from './session'
 import type { StationAttachErrorCode } from './station'
@@ -34,15 +42,56 @@ const make = <K extends keyof HTMLElementTagNameMap>(
   return element
 }
 
+const makeSvg = <K extends keyof SVGElementTagNameMap>(
+  tag: K,
+  attrs: Readonly<Record<string, string>>,
+): SVGElementTagNameMap[K] => {
+  const element = document.createElementNS('http://www.w3.org/2000/svg', tag)
+  for (const [key, value] of Object.entries(attrs)) element.setAttribute(key, value)
+  return element
+}
+
+const makeGlobeIcon = (): SVGSVGElement => {
+  const svg = makeSvg('svg', {
+    class: 'language-globe',
+    viewBox: '0 0 16 16',
+    width: '14',
+    height: '14',
+    fill: 'none',
+    stroke: 'currentColor',
+    'stroke-width': '1.3',
+    'aria-hidden': 'true',
+  })
+  svg.append(
+    makeSvg('circle', { cx: '8', cy: '8', r: '6.2' }),
+    makeSvg('ellipse', { cx: '8', cy: '8', rx: '2.8', ry: '6.2' }),
+    makeSvg('line', { x1: '2', y1: '8', x2: '14', y2: '8' }),
+  )
+  return svg
+}
+
 const shell = make('div', 'shell')
 const header = make('header', 'topbar')
 const brand = make('div', 'brand')
 brand.append(make('span', 'brand-mark', 'W'), make('strong', '', 'WireScope'))
 const headerActions = make('div', 'topbar-actions')
 const subtitle = make('span', 'subtitle')
-const languageSwitch = make('button', 'language-switch')
-languageSwitch.type = 'button'
-headerActions.append(subtitle, languageSwitch)
+const languagePicker = make('div', 'language-picker')
+languagePicker.lang = 'en'
+const languageLabel = make('label', 'language-picker-label')
+languageLabel.htmlFor = 'wirescope-language-select'
+languageLabel.append(makeGlobeIcon(), make('span', '', 'Language'))
+const languageSelect = make('select', 'language-select')
+languageSelect.id = 'wirescope-language-select'
+languageSelect.setAttribute('aria-label', 'Language')
+for (const entry of SUPPORTED_LOCALES) {
+  const option = make('option', '', entry.nativeName)
+  option.value = entry.code
+  option.lang = entry.code
+  languageSelect.append(option)
+}
+languagePicker.append(languageLabel, languageSelect)
+headerActions.append(subtitle, languagePicker)
 header.append(brand, headerActions)
 
 const status = make('section', 'status-card')
@@ -242,7 +291,10 @@ type ViewStatus =
   | { kind: 'ended'; reason: ObserverSessionEndReason }
   | { kind: 'error'; code: ObserverClientErrorCode }
 
-let locale: Locale = resolveLocale(navigator.languages.length ? navigator.languages : [navigator.language])
+let locale: Locale = loadLocale(
+  window.localStorage,
+  navigator.languages.length ? navigator.languages : [navigator.language],
+)
 let currentSnapshot: ObserverSnapshot | null = null
 let currentHistoryWindow: ObserverHistoryWindow = { dropped_frames: 0 }
 let currentStatus: ViewStatus = { kind: 'client', status: 'starting' }
@@ -281,8 +333,8 @@ const refreshFilterLabels = (): void => {
 
 const valueText = (value: unknown): string => (typeof value === 'string' ? value : JSON.stringify(value))
 
-const detail = (label: string, value: unknown): HTMLElement => {
-  const item = make('div', 'detail')
+const detail = (label: string, value: unknown, wide = false): HTMLElement => {
+  const item = make('div', wide ? 'detail detail-wide' : 'detail')
   item.append(make('dt', '', label), make('dd', '', valueText(value)))
   return item
 }
@@ -357,9 +409,11 @@ const updateStreamHello = (state: StreamHelloState, hello: ObserverHello): void 
   items.push(
     detail(t('fieldCatalogHash'), hello.catalog_hash ?? t('valueNone')),
     detail(t('fieldWorldConstants'), hello.world_constants),
-    detail(t('fieldDimension'), hello.dimension),
-    detail(t('fieldOrigin'), hello.origin.join(', ')),
   )
+  if (hello.dimension_constants) {
+    items.push(detail(t('fieldDimensionConstants'), hello.dimension_constants, true))
+  }
+  items.push(detail(t('fieldDimension'), hello.dimension), detail(t('fieldOrigin'), hello.origin.join(', ')))
   state.list.replaceChildren(...items)
 }
 
@@ -543,8 +597,12 @@ const updateStreamFrames = (state: StreamFramesState, allFrames: readonly Observ
     const directionKey = directionMessageKey(frame)
     const directionLabel = t(directionKey)
     if (directionKey === 'directionSentUnconfirmed') {
-      const [sent, separator, unconfirmed] = directionLabel.split(/([·・])/u)
-      directionCell.append(sent, separator, document.createElement('wbr'), unconfirmed)
+      const parts = directionLabel.split(/([·・])/u)
+      if (parts.length >= 3) {
+        directionCell.append(parts[0], parts[1], document.createElement('wbr'), parts.slice(2).join(''))
+      } else {
+        directionCell.textContent = directionLabel
+      }
     } else {
       directionCell.textContent = directionLabel
     }
@@ -713,12 +771,6 @@ const endStatusKey: Record<ObserverSessionEndReason, MessageKey> = {
   'transport-lost': 'endTransportLost',
 }
 
-const nextLocale: Record<Locale, Locale> = {
-  en: 'ja',
-  ja: 'ja-Hira',
-  'ja-Hira': 'en',
-}
-
 const renderStatus = (): void => {
   statusDot.className = 'status-dot'
   if (currentStatus.kind === 'client') {
@@ -773,10 +825,7 @@ const refreshLocale = (options: RenderSnapshotOptions = { forceFrameTableRebuild
   document.documentElement.lang = locale
   document.title = t('documentTitle')
   subtitle.textContent = t('subtitle')
-  languageSwitch.textContent = t('languageSwitch')
-  languageSwitch.setAttribute('aria-label', t('languageSwitchLabel'))
-  languageSwitch.title = t('languageSwitchLabel')
-  languageSwitch.lang = nextLocale[locale]
+  languageSelect.value = locale
   refreshFilterLabels()
   if (currentSnapshot) renderSnapshot(currentSnapshot, options)
   else renderEmpty()
@@ -788,8 +837,10 @@ onFilterStateChanged = (): void => {
   if (currentSnapshot) renderSnapshot(currentSnapshot, { forceFrameTableRebuild: true })
 }
 
-languageSwitch.addEventListener('click', () => {
-  locale = nextLocale[locale]
+languageSelect.addEventListener('change', () => {
+  if (!isSupportedLocale(languageSelect.value)) return
+  locale = languageSelect.value
+  saveLocale(window.localStorage, locale)
   refreshLocale({ forceFrameTableRebuild: true })
 })
 
