@@ -26,6 +26,9 @@ const fixture = () => {
   const assetsDirectory = join(distDirectory, 'assets')
   mkdirSync(assetsDirectory, { recursive: true })
   writeFileSync(join(distDirectory, 'index.html'), '<script src="/assets/app.js"></script>\n')
+  writeFileSync(join(distDirectory, 'apple-touch-icon.png'), 'apple-touch-icon\n')
+  writeFileSync(join(distDirectory, 'favicon.ico'), 'favicon-ico\n')
+  writeFileSync(join(distDirectory, 'favicon.svg'), '<svg></svg>\n')
   writeFileSync(join(assetsDirectory, 'app.js'), 'console.log("WireScope")\n')
   writeFileSync(join(assetsDirectory, 'app.css'), ':root { color: green; }\n')
   const licensePath = join(root, 'LICENSE')
@@ -99,7 +102,16 @@ describe('detached WireScope app artifact', () => {
     const zip = await JSZip.loadAsync(readFileSync(result.archivePath))
     const archivedPaths = Object.keys(zip.files).sort()
 
-    expect(archivedPaths).toEqual(['LICENSE', 'NOTICE', 'assets/app.css', 'assets/app.js', 'index.html'])
+    expect(archivedPaths).toEqual([
+      'LICENSE',
+      'NOTICE',
+      'apple-touch-icon.png',
+      'assets/app.css',
+      'assets/app.js',
+      'favicon.ico',
+      'favicon.svg',
+      'index.html',
+    ])
     expect(archivedPaths).not.toContain(MANIFEST_FILENAME)
     expect(result.manifest.assets.map((asset) => asset.path)).toEqual(archivedPaths)
     for (const asset of result.manifest.assets) {
@@ -154,6 +166,18 @@ describe('detached WireScope app artifact', () => {
     expect(serialized).not.toContain('attach_code')
     expect(serialized).not.toContain('127.0.0.1')
     expect(serialized).not.toContain('localhost')
+  })
+
+  test('rejects missing root favicon assets in dist', async () => {
+    const inputs = fixture()
+    rmSync(join(inputs.distDirectory, 'favicon.svg'))
+
+    await expect(
+      buildWireScopeArtifact({
+        ...inputs,
+        outputDirectory: join(inputs.distDirectory, 'artifact'),
+      }),
+    ).rejects.toThrow('dist/favicon.svg must be a regular file')
   })
 
   test('rejects a source identity that is not a full commit SHA', async () => {

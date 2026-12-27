@@ -43,9 +43,15 @@ describe('WireScope station attach contract', () => {
       ndjson_line_max_bytes: STATION_NDJSON_LINE_MAX_BYTES,
     })
     expect(fixture.required_response_headers).toEqual(STATION_REQUIRED_RESPONSE_HEADERS)
-    expect(readFileSync(fileURLToPath(new URL('../index.html', import.meta.url)), 'utf8')).toContain(
-      `content="${STATION_CONTENT_SECURITY_POLICY}"`,
+    const documentCsp = STATION_CONTENT_SECURITY_POLICY.replace(
+      "default-src 'none';",
+      "default-src 'none'; img-src 'self';",
     )
+    const indexHtml = readFileSync(fileURLToPath(new URL('../index.html', import.meta.url)), 'utf8')
+    expect(indexHtml).toContain(`content="${documentCsp}"`)
+    expect(indexHtml).toContain('<link rel="icon" href="/favicon.svg" type="image/svg+xml" />')
+    expect(indexHtml).toContain('<link rel="icon" href="/favicon.ico" sizes="32x32" />')
+    expect(indexHtml).toContain('<link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />')
   })
 
   test('strictly parses ready and not-ready bootstrap responses', () => {

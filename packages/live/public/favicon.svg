@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <defs>
+    <!-- Transparent knockout separating the oversized magnifying glass from the red cube -->
+    <mask id="wireScopeCutout">
+      <rect width="32" height="32" fill="#FFFFFF"/>
+      <line x1="25.2" y1="22.8" x2="29.8" y2="28.6" stroke="#000000" stroke-width="7.2" stroke-linecap="round"/>
+      <circle cx="19.6" cy="14.2" r="10.8" fill="#000000"/>
+    </mask>
+  </defs>
+
+  <!-- Full-bleed red cube with extending fuse line (no outer dark border) -->
+  <g mask="url(#wireScopeCutout)">
+    <polygon points="16,1.4 29.4,8.7 16,16.0 2.6,8.7" fill="#E45A4A"/>
+    <polygon points="2.6,8.7 16,16.0 16,30.6 2.6,23.3" fill="#C6483C"/>
+    <polygon points="2.6,13.5 16,20.8 16,26.3 2.6,19.0" fill="#F0F2F6"/>
+    <polygon points="29.4,8.7 16,16.0 16,30.6 29.4,23.3" fill="#9B352D"/>
+    <polygon points="29.4,13.5 16,20.8 16,26.3 29.4,19.0" fill="#D2D7E0"/>
+    <polyline points="2.6,8.7 16,16.0 29.4,8.7" fill="none" stroke="#F6ABA1" stroke-width="0.95" stroke-linecap="round" stroke-linejoin="round" opacity="0.78"/>
+    <polyline points="16.0,8.7 19.8,10.8 15.6,13.1 9.8,9.8 25.6,1.2"
+              fill="none" stroke="#1D1E24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Oversized magnifying glass with teal frame + dark lens + bold pulse wave -->
+  <line x1="25.2" y1="22.8" x2="29.8" y2="28.6" stroke="#14B8A6" stroke-width="3.6" stroke-linecap="round"/>
+  <circle cx="19.6" cy="14.2" r="8.4" fill="#0F262A" stroke="#14B8A6" stroke-width="2.6"/>
+  <polyline points="13.2,14.4 16.0,14.4 17.8,9.8 20.0,18.8 22.0,14.4 25.8,14.4"
+            fill="none" stroke="#5EEAD4" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M14.2,9.8 A6.8,6.8 0 0,1 18.8,7.6" fill="none" stroke="#CCFBF1" stroke-width="1.2" stroke-linecap="round" opacity="0.65"/>
+</svg>

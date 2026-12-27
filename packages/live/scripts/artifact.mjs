@@ -1,11 +1,12 @@
 import { createHash } from 'node:crypto'
-import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import JSZip from 'jszip'
 
 export const ARCHIVE_FILENAME = 'wirescope-app.zip'
 export const MANIFEST_FILENAME = 'wirescope-app.manifest.json'
 export const ARTIFACT_DELIVERY_FILENAMES = Object.freeze([ARCHIVE_FILENAME, MANIFEST_FILENAME])
+const ROOT_ICON_FILENAMES = Object.freeze(['apple-touch-icon.png', 'favicon.ico', 'favicon.svg'])
 
 const FIXED_ZIP_DATE = new Date('1980-01-01T00:00:00.000Z')
 const SOURCE_REPOSITORY = 'https://github.com/Naohiro2g/minecraft-remote-tooling'
@@ -57,8 +58,16 @@ const collectAssets = ({ distDirectory, licensePath, noticePath }) => {
   if (!statSync(assetsDirectory).isDirectory()) throw new Error('dist/assets must be a directory')
   const assetFiles = collectFiles(assetsDirectory)
   if (assetFiles.length === 0) throw new Error('dist/assets must contain at least one browser asset')
+  const iconInputs = ROOT_ICON_FILENAMES.map((iconFile) => {
+    const iconPath = join(distDirectory, iconFile)
+    if (!existsSync(iconPath) || !statSync(iconPath).isFile()) {
+      throw new Error(`dist/${iconFile} must be a regular file`)
+    }
+    return { path: iconFile, sourcePath: iconPath }
+  })
   const inputs = [
     { path: 'index.html', sourcePath: indexPath },
+    ...iconInputs,
     ...assetFiles.map((sourcePath) => ({ path: archivePath(distDirectory, sourcePath), sourcePath })),
     { path: 'LICENSE', sourcePath: licensePath },
     { path: 'NOTICE', sourcePath: noticePath },
