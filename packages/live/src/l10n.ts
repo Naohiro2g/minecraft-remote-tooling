@@ -1,3 +1,4 @@
+export const SHARED_LANG_KEY = 'mc_remote_lang'
 export const LOCALE_STORAGE_KEY = 'mcremote.wirescope.locale.v1'
 
 export const SUPPORTED_LOCALES = [
@@ -1416,24 +1417,107 @@ export const resolveLocale = (languages: readonly string[]): Locale => {
   return 'en'
 }
 
+export interface LoadLocaleOptions {
+  search?: string
+  cookie?: string
+}
+
+export interface LocationLike {
+  protocol?: string
+  hostname?: string
+}
+
+export interface SaveLocaleOptions {
+  location?: LocationLike | null
+  setCookie?: (cookieString: string) => void
+}
+
+const parseQueryLocale = (search: string | undefined): string | null => {
+  if (!search) return null
+  const params = new URLSearchParams(search)
+  const candidates = [...params.getAll('lang'), ...params.getAll('locale')]
+  for (const candidate of candidates) {
+    const trimmed = candidate.trim()
+    if (trimmed) return trimmed
+  }
+  return null
+}
+
+const parseCookieLocale = (cookieHeader: string | undefined): string | null => {
+  if (!cookieHeader) return null
+  for (const entry of cookieHeader.split(';')) {
+    const separator = entry.indexOf('=')
+    if (separator === -1) continue
+    const name = entry.slice(0, separator).trim()
+    if (name !== SHARED_LANG_KEY) continue
+    const rawValue = entry.slice(separator + 1).trim()
+    try {
+      const decoded = decodeURIComponent(rawValue).trim()
+      if (decoded) return decoded
+    } catch {
+      return null
+    }
+  }
+  return null
+}
+
+export const formatLanguageCookie = (locale: Locale, locationLike?: LocationLike | null): string | null => {
+  const protocol = locationLike?.protocol
+  if (protocol !== 'http:' && protocol !== 'https:') return null
+  const hostname = locationLike?.hostname ?? ''
+  const attributes = [
+    `${SHARED_LANG_KEY}=${encodeURIComponent(locale)}`,
+    'Path=/',
+    'Max-Age=31536000',
+    'SameSite=Lax',
+  ]
+  if (hostname === 'mc-remote.com' || hostname.endsWith('.mc-remote.com')) {
+    attributes.push('Domain=.mc-remote.com', 'Secure')
+  } else if (protocol === 'https:') {
+    attributes.push('Secure')
+  }
+  return attributes.join('; ')
+}
+
 export const loadLocale = (
   storage: Pick<Storage, 'getItem'> | null | undefined,
   languages: readonly string[],
+  options?: LoadLocaleOptions,
 ): Locale => {
+  const queryLocale = parseQueryLocale(options?.search)
+  if (queryLocale) return resolveLocale([queryLocale])
+
+  const cookieLocale = parseCookieLocale(options?.cookie)
+  if (cookieLocale) return resolveLocale([cookieLocale])
+
   try {
-    const stored = storage?.getItem(LOCALE_STORAGE_KEY)
-    if (isSupportedLocale(stored)) return stored
+    const shared = storage?.getItem(SHARED_LANG_KEY)?.trim()
+    if (shared) return resolveLocale([shared])
+    const legacy = storage?.getItem(LOCALE_STORAGE_KEY)?.trim()
+    if (legacy) return resolveLocale([legacy])
   } catch {
     // Ignore restricted storage access and fall back to browser preferences.
   }
   return resolveLocale(languages)
 }
 
-export const saveLocale = (storage: Pick<Storage, 'setItem'> | null | undefined, locale: Locale): void => {
+export const saveLocale = (
+  storage: Pick<Storage, 'setItem'> | null | undefined,
+  locale: Locale,
+  options?: SaveLocaleOptions,
+): void => {
   try {
+    storage?.setItem(SHARED_LANG_KEY, locale)
     storage?.setItem(LOCALE_STORAGE_KEY, locale)
   } catch {
     // Ignore restricted storage access; in-memory selection still updates.
+  }
+  const cookieString = formatLanguageCookie(locale, options?.location)
+  if (!cookieString) return
+  try {
+    options?.setCookie?.(cookieString)
+  } catch {
+    // Ignore restricted cookie access; in-memory selection still updates.
   }
 }
 

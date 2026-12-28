@@ -294,6 +294,7 @@ type ViewStatus =
 let locale: Locale = loadLocale(
   window.localStorage,
   navigator.languages.length ? navigator.languages : [navigator.language],
+  { search: window.location.search, cookie: document.cookie },
 )
 let currentSnapshot: ObserverSnapshot | null = null
 let currentHistoryWindow: ObserverHistoryWindow = { dropped_frames: 0 }
@@ -840,7 +841,12 @@ onFilterStateChanged = (): void => {
 languageSelect.addEventListener('change', () => {
   if (!isSupportedLocale(languageSelect.value)) return
   locale = languageSelect.value
-  saveLocale(window.localStorage, locale)
+  saveLocale(window.localStorage, locale, {
+    location: window.location,
+    setCookie: (cookieString) => {
+      document.cookie = cookieString
+    },
+  })
   refreshLocale({ forceFrameTableRebuild: true })
 })
 

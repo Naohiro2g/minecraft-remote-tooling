@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'vitest'
 import {
   LOCALE_STORAGE_KEY,
+  SHARED_LANG_KEY,
   SUPPORTED_LOCALES,
+  formatLanguageCookie,
   isSupportedLocale,
   loadLocale,
   messageKeys,
@@ -63,8 +65,9 @@ describe('WireScope localization', () => {
     expect(resolveLocale([])).toBe('en')
   })
 
-  test('persists and restores locale selection safely', () => {
+  test('persists and restores locale selection safely across cookie and localStorage', () => {
     const store = new Map<string, string>()
+    const cookies: string[] = []
     const storage = {
       getItem: (key: string) => store.get(key) ?? null,
       setItem: (key: string, value: string) => {
@@ -72,11 +75,64 @@ describe('WireScope localization', () => {
       },
     }
     expect(loadLocale(storage, ['de-DE'])).toBe('de')
-    saveLocale(storage, 'pt-BR')
+    saveLocale(storage, 'pt-BR', {
+      location: { protocol: 'https:', hostname: 'wirescope.mc-remote.com' },
+      setCookie: (value) => {
+        cookies.push(value)
+      },
+    })
+    expect(store.get(SHARED_LANG_KEY)).toBe('pt-BR')
     expect(store.get(LOCALE_STORAGE_KEY)).toBe('pt-BR')
+    expect(cookies).toEqual([
+      'mc_remote_lang=pt-BR; Path=/; Max-Age=31536000; SameSite=Lax; Domain=.mc-remote.com; Secure',
+    ])
     expect(loadLocale(storage, ['de-DE'])).toBe('pt-BR')
-    store.set(LOCALE_STORAGE_KEY, 'unknown')
-    expect(loadLocale(storage, ['sv-SE'])).toBe('sv')
+
+    // Priority: URL -> mc_remote_lang Cookie -> localStorage (shared then legacy) -> navigator -> en
+    expect(
+      loadLocale(storage, ['de-DE'], {
+        search: '?lang=fr',
+        cookie: 'mc_remote_lang=it',
+      }),
+    ).toBe('fr')
+    expect(
+      loadLocale(storage, ['de-DE'], {
+        search: '?locale=zh-tw',
+        cookie: 'mc_remote_lang=it',
+      }),
+    ).toBe('zh-TW')
+    expect(
+      loadLocale(storage, ['de-DE'], {
+        cookie: 'other=1; mc_remote_lang=pt-br',
+      }),
+    ).toBe('pt-BR')
+    expect(
+      loadLocale(storage, ['de-DE'], {
+        cookie: 'mc_remote_lang=ja-hira',
+      }),
+    ).toBe('ja-Hira')
+
+    // Explicit unsupported locale falls back to en instead of lower-priority sources
+    expect(loadLocale(storage, ['ja-JP'], { search: '?lang=ko' })).toBe('en')
+    expect(loadLocale(storage, ['ja-JP'], { cookie: 'mc_remote_lang=ko' })).toBe('en')
+    store.set(SHARED_LANG_KEY, 'unknown')
+    expect(loadLocale(storage, ['sv-SE'])).toBe('en')
+
+    // Legacy localStorage key still works when shared key is absent
+    store.clear()
+    store.set(LOCALE_STORAGE_KEY, 'zh-CN')
+    expect(loadLocale(storage, ['sv-SE'])).toBe('zh-CN')
+
+    expect(formatLanguageCookie('ja-Hira', { protocol: 'http:', hostname: '192.168.1.26' })).toBe(
+      'mc_remote_lang=ja-Hira; Path=/; Max-Age=31536000; SameSite=Lax',
+    )
+    expect(formatLanguageCookie('es', { protocol: 'http:', hostname: '127.0.0.1' })).toBe(
+      'mc_remote_lang=es; Path=/; Max-Age=31536000; SameSite=Lax',
+    )
+    expect(formatLanguageCookie('it', { protocol: 'https:', hostname: 'localhost' })).toBe(
+      'mc_remote_lang=it; Path=/; Max-Age=31536000; SameSite=Lax; Secure',
+    )
+    expect(formatLanguageCookie('ja', { protocol: 'file:', hostname: '' })).toBeNull()
 
     const broken = {
       getItem: () => {
@@ -87,7 +143,14 @@ describe('WireScope localization', () => {
       },
     }
     expect(loadLocale(broken, ['zh-TW'])).toBe('zh-TW')
-    expect(() => saveLocale(broken, 'ja')).not.toThrow()
+    expect(() =>
+      saveLocale(broken, 'ja', {
+        location: { protocol: 'https:', hostname: 'wirescope.mc-remote.com' },
+        setCookie: () => {
+          throw new Error('blocked')
+        },
+      }),
+    ).not.toThrow()
   })
 
   test('provides complete non-empty messages with matching placeholders across all 13 locales', () => {
