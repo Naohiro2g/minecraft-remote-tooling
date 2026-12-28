@@ -6,7 +6,7 @@ import JSZip from 'jszip'
 export const ARCHIVE_FILENAME = 'wirescope-app.zip'
 export const MANIFEST_FILENAME = 'wirescope-app.manifest.json'
 export const ARTIFACT_DELIVERY_FILENAMES = Object.freeze([ARCHIVE_FILENAME, MANIFEST_FILENAME])
-const ROOT_ICON_FILENAMES = Object.freeze(['apple-touch-icon.png', 'favicon.ico', 'favicon.svg'])
+const ROOT_STATIC_FILENAMES = Object.freeze(['apple-touch-icon.png', 'favicon.ico', 'favicon.svg', 'ogp.jpg'])
 
 const FIXED_ZIP_DATE = new Date('1980-01-01T00:00:00.000Z')
 const SOURCE_REPOSITORY = 'https://github.com/Naohiro2g/minecraft-remote-tooling'
@@ -58,7 +58,7 @@ const collectAssets = ({ distDirectory, licensePath, noticePath }) => {
   if (!statSync(assetsDirectory).isDirectory()) throw new Error('dist/assets must be a directory')
   const assetFiles = collectFiles(assetsDirectory)
   if (assetFiles.length === 0) throw new Error('dist/assets must contain at least one browser asset')
-  const iconInputs = ROOT_ICON_FILENAMES.map((iconFile) => {
+  const iconInputs = ROOT_STATIC_FILENAMES.map((iconFile) => {
     const iconPath = join(distDirectory, iconFile)
     if (!existsSync(iconPath) || !statSync(iconPath).isFile()) {
       throw new Error(`dist/${iconFile} must be a regular file`)

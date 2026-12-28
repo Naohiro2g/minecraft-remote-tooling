@@ -54,25 +54,58 @@ body {
   gap: 1rem;
 }
 
-.language-switch {
-  padding: 0.4rem 0.75rem;
+.language-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.28rem 0.55rem 0.28rem 0.65rem;
   border: 1px solid #34444e;
   border-radius: 999px;
   background: #111a21;
   color: #cbd5dc;
-  font: inherit;
   font-size: 0.76rem;
-  cursor: pointer;
 }
 
-.language-switch:hover {
+.language-picker:hover {
   border-color: #42d6aa;
   color: #62e4bd;
 }
 
-.language-switch:focus-visible {
+.language-picker:focus-within {
+  border-color: #42d6aa;
   outline: 2px solid #62e4bd;
   outline-offset: 2px;
+}
+
+.language-picker-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.language-globe {
+  flex: 0 0 auto;
+}
+
+.language-select {
+  max-width: 10.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: #111a21;
+  color: #e8edf2;
+  font: inherit;
+  cursor: pointer;
+}
+
+.language-select:focus {
+  outline: none;
+}
+
+.language-select option {
+  background: #111a21;
+  color: #e8edf2;
 }
 
 .brand-mark {
@@ -434,6 +467,10 @@ p {
   padding: 0.65rem 0.75rem;
   border-radius: 0.45rem;
   background: #111c23;
+}
+
+.detail-wide {
+  grid-column: 1 / -1;
 }
 
 .detail dt {

@@ -29,6 +29,7 @@ const fixture = () => {
   writeFileSync(join(distDirectory, 'apple-touch-icon.png'), 'apple-touch-icon\n')
   writeFileSync(join(distDirectory, 'favicon.ico'), 'favicon-ico\n')
   writeFileSync(join(distDirectory, 'favicon.svg'), '<svg></svg>\n')
+  writeFileSync(join(distDirectory, 'ogp.jpg'), 'ogp-image\n')
   writeFileSync(join(assetsDirectory, 'app.js'), 'console.log("WireScope")\n')
   writeFileSync(join(assetsDirectory, 'app.css'), ':root { color: green; }\n')
   const licensePath = join(root, 'LICENSE')
@@ -111,6 +112,7 @@ describe('detached WireScope app artifact', () => {
       'favicon.ico',
       'favicon.svg',
       'index.html',
+      'ogp.jpg',
     ])
     expect(archivedPaths).not.toContain(MANIFEST_FILENAME)
     expect(result.manifest.assets.map((asset) => asset.path)).toEqual(archivedPaths)

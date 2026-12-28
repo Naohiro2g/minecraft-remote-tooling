@@ -45,6 +45,21 @@ export interface ObserverPermissions {
   build_range?: number | string
 }
 
+export const DIMENSION_CONSTANT_KEYS = [
+  'y_min',
+  'y_max',
+  'y_steve_min',
+  'y_steve_max',
+  'y_ground',
+  'y_sea',
+  'y_lava',
+  'y_cloud',
+] as const
+
+export type DimensionConstantKey = (typeof DIMENSION_CONSTANT_KEYS)[number]
+export type ObserverDimensionConstants = Record<DimensionConstantKey, number | null>
+export type ObserverDimensionConstantsMap = Record<string, ObserverDimensionConstants>
+
 export interface ObserverWorldConstants {
   y_sea: number | null
 }
@@ -71,6 +86,7 @@ export interface ObserverHello {
   dimension: string
   origin: [number, number, number]
   world_constants: ObserverWorldConstants
+  dimension_constants?: ObserverDimensionConstantsMap
   permissions?: ObserverPermissions
 }
 
@@ -199,6 +215,30 @@ const parsePermissions = (value: unknown): ObserverPermissions | undefined => {
   }
 }
 
+const parseDimensionConstants = (value: unknown): ObserverDimensionConstantsMap => {
+  const rawMap = objectValue(value, 'hello.dimension_constants')
+  const entries = Object.entries(rawMap)
+  if (entries.length === 0) {
+    throw new Error('hello.dimension_constants must contain at least one dimension')
+  }
+  const parsed: ObserverDimensionConstantsMap = {}
+  for (const [dimension, rawConstants] of entries) {
+    canonicalDimensionKey(dimension, `hello.dimension_constants.${dimension}`)
+    const constants = objectValue(rawConstants, `hello.dimension_constants.${dimension}`)
+    exactFields(constants, DIMENSION_CONSTANT_KEYS, `hello.dimension_constants.${dimension}`)
+    const normalized = {} as ObserverDimensionConstants
+    for (const key of DIMENSION_CONSTANT_KEYS) {
+      if (!Object.prototype.hasOwnProperty.call(constants, key)) {
+        throw new Error(`hello.dimension_constants.${dimension} missing field: ${key}`)
+      }
+      const entry = constants[key]
+      normalized[key] = entry === null ? null : finiteNumber(entry, `hello.dimension_constants.${dimension}.${key}`)
+    }
+    parsed[dimension] = normalized
+  }
+  return parsed
+}
+
 const parseHello = (value: unknown): ObserverHello => {
   const hello = objectValue(value, 'hello')
   exactFields(
@@ -211,6 +251,7 @@ const parseHello = (value: unknown): ObserverHello => {
       'dimension',
       'origin',
       'world_constants',
+      'dimension_constants',
       'permissions',
       'server',
     ],
@@ -234,6 +275,9 @@ const parseHello = (value: unknown): ObserverHello => {
     world_constants: {
       y_sea: constants.y_sea === null ? null : finiteNumber(constants.y_sea, 'hello.world_constants.y_sea'),
     },
+  }
+  if (typeof hello.dimension_constants !== 'undefined') {
+    parsed.dimension_constants = parseDimensionConstants(hello.dimension_constants)
   }
   if (typeof hello.server !== 'undefined') {
     const server = objectValue(hello.server, 'hello.server')

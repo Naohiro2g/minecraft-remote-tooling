@@ -1,7 +1,10 @@
 # マイクラリモコン共通ツール
 
+**🌐 Languages:** **日本語 (SSOT)** | [English](./README_L10N/README.en.md)
+
 > [!NOTE]
-> ドキュメントは日本語を正本とします。[言語方針](https://github.com/Naohiro2g/mc-remote-knowledge/blob/main/LANGUAGE_POLICY.md)を参照してください。
+> **🌐 言語方針について**
+> 本プロジェクトは設計の一次情報（SSOT）と各リポジトリ直下の正本 `README.md` を日本語で維持する一方、公開面や翻訳版 README（`README_L10N/README.<locale>.md`）の多言語展開を順次進めています。方針の詳細は [言語方針](https://github.com/Naohiro2g/mc-remote-knowledge/blob/main/LANGUAGE_POLICY.md) を参照してください。
 
 マイクラリモコンの各クライアントが共有する、通信の型・検証例・通信の観察画面・ブラウザ用中継を開発するリポジトリです。
 Scratch、Python、Javaの使い方は、それぞれのクライアントの案内を参照してください。公開された通信APIは[公式API一覧](https://mc-remote.com/api/)にあります。
